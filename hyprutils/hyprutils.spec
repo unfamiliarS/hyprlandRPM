@@ -1,18 +1,25 @@
 Name:           hyprutils
-Version:        0.10.0
-Release:        %autorelease
+Version:        0.11.0
+Release:        1%{?dist}
 Summary:        Hyprland utilities library used across the ecosystem
 
 License:        BSD-3-Clause
 URL:            https://github.com/hyprwm/hyprutils
-Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 ExcludeArch:    %{ix86}
 
-BuildRequires:  cmake
+BuildRequires:  cmake >= 3.19
+BuildRequires:  pkgconfig
+%if 0%{?redos} == 8
+BuildRequires:  gcc-toolset-15
+BuildRequires:  gcc-toolset-15-gcc-c++
+%else
 BuildRequires:  gcc-c++
+%endif
 BuildRequires:  pkgconfig(pixman-1)
+BuildRequires:  cmake(GTest)
 
 %description
 %{summary}.
@@ -25,22 +32,35 @@ Development files for %{name}.
 
 %prep
 %autosetup -p1
+test "$(cat VERSION)" = "%{version}"
 
 %build
-%cmake
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
+%cmake -DCMAKE_BUILD_TYPE=Release
 %cmake_build
 
 %install
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
 %cmake_install
 
 %check
-%ctest
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
+# Upstream enables the test suite only for Debug builds.
+cmake -S . -B test-build -DCMAKE_BUILD_TYPE=Debug
+cmake --build test-build --parallel %{_smp_build_ncpus}
+ctest --test-dir test-build --output-on-failure
 
 %files
 %license LICENSE
 %doc README.md
 %{_libdir}/lib%{name}.so.%{version}
-%{_libdir}/lib%{name}.so.9
+%{_libdir}/lib%{name}.so.10
 
 %files devel
 %{_includedir}/%{name}/
@@ -48,4 +68,5 @@ Development files for %{name}.
 %{_libdir}/pkgconfig/%{name}.pc
 
 %changelog
-%autochangelog
+* Fri Dec 25 2026 Hyprland RPM <packager@localhost> - 0.11.0-1
+- Build for Hyprland 0.54.3 with GCC Toolset 15 on RED OS 8.

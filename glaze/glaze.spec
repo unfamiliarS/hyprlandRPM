@@ -1,13 +1,13 @@
 %global debug_package %{nil}
 
 Name:           glaze
-Version:        5.5.2
-Release:        %autorelease
+Version:        7.0.0
+Release:        1%{?dist}
 Summary:        Extremely fast, in memory, JSON and interface library
 
 License:        MIT
 URL:            https://github.com/stephenberry/glaze
-Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -29,8 +29,7 @@ Development files for %{name}.
 %cmake \
     -Dglaze_INSTALL_CMAKEDIR=%{_datadir}/cmake/%{name} \
     -Dglaze_DISABLE_SIMD_WHEN_SUPPORTED:BOOL=ON \
-    -Dglaze_DEVELOPER_MODE:BOOL=OFF \
-    -Dglaze_ENABLE_FUZZING:BOOL=OFF
+    -Dglaze_DEVELOPER_MODE:BOOL=OFF
 %cmake_build
 
 %install
@@ -43,4 +42,5 @@ Development files for %{name}.
 %{_includedir}/%{name}/
 
 %changelog
-%autochangelog
+* Fri Dec 25 2026 Hyprland RPM <packager@localhost> - 7.0.0-1
+- Update to 7.0.0 for hyprpm.
