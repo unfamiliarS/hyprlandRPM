@@ -1,0 +1,28 @@
+--- a/sdata/lib/dist-determine.sh
++++ b/sdata/lib/dist-determine.sh
+@@ -85,7 +85,11 @@
+ ####################
+ # Determine distro ID
+ 
+-if [[ "$OS_DISTRO_ID" =~ ^(arch|endeavouros|cachyos)$ ]]; then
++if [[ "$OS_DISTRO_ID" == redos ]]; then
++  OS_GROUP_ID=redos
++  INSTALL_VIA_NIX=false
++  print_os_group_id_functions=(print_os_group_id)
++elif [[ "$OS_DISTRO_ID" =~ ^(arch|endeavouros|cachyos)$ ]]; then
+   OS_GROUP_ID="arch"
+   print_os_group_id_functions=(print_os_group_id)
+ elif [[ "$OS_DISTRO_ID_LIKE" == "arch" ]]; then
+--- a/setup
++++ b/setup
+@@ -63,6 +63,10 @@
+ if [[ -f "${SUBCMD_DIR}/options.sh" ]];
+   then source "${SUBCMD_DIR}/options.sh"
+ fi
++if [[ "$OS_GROUP_ID" == redos && "$SUBCMD_NAME" == install* ]]; then
++  source ./sdata/dist-redos/install.sh
++  exit
++fi
+ case ${SUBCMD_NAME} in
+   install)
+     for function in ${print_os_group_id_functions[@]}; do

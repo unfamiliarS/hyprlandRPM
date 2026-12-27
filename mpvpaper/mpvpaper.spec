@@ -1,14 +1,14 @@
 Name:           mpvpaper
-Version:        1.8
-Release:        %autorelease
-Summary:        A video wallpaper program
-
+Version:        1.9
+Release:        1%{?dist}
+Summary:        Video wallpapers for Wayland
 License:        GPL-3.0-or-later
 URL:            https://github.com/GhostNaN/mpvpaper
-Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
+Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 BuildRequires:  gcc
 BuildRequires:  meson
+BuildRequires:  ninja-build
 BuildRequires:  pkgconfig(egl)
 BuildRequires:  pkgconfig(mpv)
 BuildRequires:  pkgconfig(wayland-client)
@@ -17,11 +17,10 @@ BuildRequires:  pkgconfig(wayland-protocols)
 BuildRequires:  pkgconfig(wayland-scanner)
 
 %description
-mpvpaper is a wallpaper program for wlroots based wayland compositors,
-such as sway. That allows you to play videos with mpv as your wallpaper.
+Plays video wallpapers on Wayland outputs using libmpv and the layer shell protocol.
 
 %prep
-%autosetup -p1
+%autosetup
 
 %build
 %meson
@@ -29,15 +28,11 @@ such as sway. That allows you to play videos with mpv as your wallpaper.
 
 %install
 %meson_install
-
-install -Dpm0644 %{name}.man %{buildroot}/%{_mandir}/man1/%{name}.1
+install -Dpm644 mpvpaper.man %{buildroot}%{_mandir}/man1/mpvpaper.1
 
 %files
 %license LICENSE
 %doc README.md
-%{_bindir}/%{name}
-%{_bindir}/%{name}-holder
-%{_mandir}/man1/%{name}.1.*
-
-%changelog
-%autochangelog
+%{_bindir}/mpvpaper
+%{_bindir}/mpvpaper-holder
+%{_mandir}/man1/mpvpaper.1*

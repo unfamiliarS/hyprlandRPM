@@ -16,6 +16,14 @@ from build_mock import add_options, run_batch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+END4_STAGES = [
+    [
+        "cpptrace", "uv", "matugen", "microtex", "wf-recorder", "mpvpaper",
+        "songrec", "end4-fonts", "bibata-cursor-theme", "adw-gtk3-theme", "darkly",
+        "starship",
+    ],
+    ["quickshell"],
+]
 STAGES = [
     ["hyprutils", "hyprwayland-scanner", "hyprland-protocols", "glaze", "tomlplusplus"],
     ["hyprlang", "hyprgraphics", "hyprwire", "aquamarine"],
@@ -32,6 +40,7 @@ STAGES = [
     ],
     ["pyprland", "hyprland-autoname-workspaces", "swww", "python-screeninfo", "python-imageio-ffmpeg"],
     ["waypaper"],
+    *END4_STAGES,
 ]
 CHANGELOG = """%changelog
 * Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - {version_release}
@@ -98,13 +107,19 @@ def build_srpm(source, target, spec, srpm):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_options(parser, "ПАКЕТ")
+    parser.add_argument("--end-4", action="store_true",
+                        help="Собрать только зависимости end-4/dots-hyprland 2026.05.11")
     parser.add_argument("--srpm-only", action="store_true",
                         help=f"Собрать только SRPM в {rpm.expandMacro('%{_srcrpmdir}')}")
     parser.add_argument("packages", nargs="*", help="Имена каталогов пакетов для одного этапа")
     args = parser.parse_args()
-    if args.packages and args.stage:
-        parser.error("Передайте список пакетов или используйте --stage.")
-    stages = args.stage or ([args.packages] if args.packages else STAGES)
+    if sum((bool(args.packages), bool(args.stage), args.end_4)) > 1:
+        parser.error("Выберите список пакетов, --stage или --end-4.")
+    stages = END4_STAGES if args.end_4 else STAGES
+    if args.stage:
+        stages = args.stage
+    elif args.packages:
+        stages = [args.packages]
     for stage in stages:
         for name in stage:
             if Path(name).name != name or not (ROOT / name / f"{name}.spec").is_file():

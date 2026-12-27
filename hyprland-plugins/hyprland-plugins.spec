@@ -6,14 +6,13 @@
 
 %global __provides_exclude_from ^(%{_libdir}/hyprland/.*\\.so)$
 
+# Hyprland 0.54 includes scrolling and replaces the hook API used by hyprtrails.
 %global plugins %{shrink:
                 borders-plus-plus
                 csgo-vulkan-fix
                 hyprbars
                 hyprexpo
                 hyprfocus
-                hyprscrolling
-                hyprtrails
                 hyprwinwrap
                 xtra-dispatchers
 }
