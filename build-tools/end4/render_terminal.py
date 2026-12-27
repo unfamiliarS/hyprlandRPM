@@ -3,6 +3,7 @@
 
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -23,7 +24,11 @@ def main():
     source = re.sub(pattern, replace, source)
     if re.search(r"#\$\w+", source):
         raise ValueError("Unresolved terminal color")
-    output.write_text(source)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        staged = Path(temp) / output.name
+        staged.write_text(source)
+        staged.replace(output)
 
 
 if __name__ == "__main__":

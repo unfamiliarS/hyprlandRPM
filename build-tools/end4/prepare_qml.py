@@ -93,18 +93,87 @@ def fix_search_bindings(tree):
 def fix_terminal_colors(tree):
     directory = tree / "scripts/colors"
     shutil.copyfile(Path(__file__).with_name("render_terminal.py"), directory / "render_terminal.py")
-    path = directory / "applycolor.sh"
+    shutil.copyfile(Path(__file__).with_name("applycolor.sh"), directory / "applycolor.sh")
+    (directory / "applycolor.sh").chmod(0o755)
+    path = directory / "switchwall.sh"
     source = path.read_text()
-    pattern = r'  # Apply colors\n  for i in "\$\{!colorlist\[@\]\}"; do\n    sed -i [^\n]*\n  done'
-    for template in ("kitty-theme.conf", "sequences.txt"):
-        replacement = ('  python3 "$SCRIPT_DIR/render_terminal.py" '
-                       f'"$SCRIPT_DIR/terminal/{template}" '
-                       f'"$STATE_DIR/user/generated/material_colors.scss" '
-                       f'"$STATE_DIR/user/generated/terminal/{template}" || return 1')
-        source, count = re.subn(pattern, lambda _: replacement, source, count=1)
-        if count != 1:
-            raise SystemExit("Не удалось обновить генерацию цветов терминала")
+    old = '''    python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \\
+        > "$STATE_DIR"/user/generated/material_colors.scss
+    "$SCRIPT_DIR"/applycolor.sh'''
+    new = '''    local colors_file="$STATE_DIR/user/generated/material_colors.scss"
+    local temporary_colors
+    temporary_colors=$(mktemp "$colors_file.XXXXXXXX") || return 1
+    if ! python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" > "$temporary_colors"; then
+        rm -f -- "$temporary_colors"
+        return 1
+    fi
+    mv -f -- "$temporary_colors" "$colors_file" || return 1
+    "$SCRIPT_DIR"/applycolor.sh || return 1'''
+    if old not in source and new not in source:
+        raise SystemExit("Не удалось обновить генерацию цветов терминала")
+    source = source.replace(old, new)
     path.write_text(source)
+
+
+def enable_video_wallpapers(tree):
+    service = tree / "services/Wallpapers.qml"
+    source = service.read_text()
+    source = source.replace('readonly property list<string> extensions: [ // TODO: add videos',
+        '''readonly property list<string> videoExtensions: ["mp4", "webm", "mkv", "avi", "mov"]
+    readonly property list<string> extensions: [''')
+    source = source.replace('"avif", "bmp", "svg"\n    ]',
+        '"avif", "bmp", "svg", ...root.videoExtensions\n    ]')
+    service.write_text(source)
+    item = tree / "modules/ii/wallpaperSelector/WallpaperDirectoryItem.qml"
+    source = item.read_text()
+    if "id: videoPreview" not in source:
+        source = source.replace("import QtQuick\n", "import QtQuick\nimport Quickshell.Io\n")
+        source = source.replace("property bool useThumbnail: Images.isValidImageByName(fileModelData.fileName)",
+            '''readonly property bool isVideo: !isDirectory && Wallpapers.videoExtensions.includes(fileModelData.fileName.split(".").pop().toLowerCase())
+    property bool useThumbnail: isVideo || Images.isValidImageByName(fileModelData.fileName)''')
+        source = source.replace("                        generateThumbnail: false",
+            '''                        generateThumbnail: false
+                        Process {
+                            id: videoPreview
+                            running: root.isVideo
+                            command: ["python3", Wallpapers.videoThumbnailScriptPath, thumbnailImage.sourcePath,
+                                      FileUtils.trimFileProtocol(thumbnailImage.thumbnailPath),
+                                      String(Images.thumbnailSizes[thumbnailImage.thumbnailSizeName])]
+                            onExited: exitCode => {
+                                if (exitCode !== 0) return;
+                                thumbnailImage.source = "";
+                                thumbnailImage.source = thumbnailImage.thumbnailPath;
+                            }
+                        }''')
+    if "thumbnailSizeName: root.isVideo" not in source:
+        source = source.replace("                        generateThumbnail: false",
+            '''                        thumbnailSizeName: root.isVideo ? "x-large" : Images.thumbnailSizeNameForDimensions(sourceSize.width, sourceSize.height)
+                        generateThumbnail: false''')
+    item.write_text(source)
+    source = service.read_text()
+    if "videoThumbnailScriptPath" not in source:
+        service.write_text(source.replace("    property string thumbgenScriptPath:",
+            '''    readonly property string videoThumbnailScriptPath: FileUtils.trimFileProtocol(Directories.scriptPath) + "/thumbnails/video_thumbnail.py"
+    property string thumbgenScriptPath:'''))
+    shutil.copyfile(Path(__file__).with_name("video_thumbnail.py"), tree / "scripts/thumbnails/video_thumbnail.py")
+    for path in (tree / "modules/common/Appearance.qml", tree / "modules/ii/background/Background.qml",
+                 tree / "modules/ii/background/widgets/AbstractBackgroundWidget.qml"):
+        source = path.read_text()
+        source = re.sub(r'(property bool wallpaperIsVideo: )(\S+)\.endsWith\("\.mp4"\).*',
+                        r'\1/\.(mp4|webm|mkv|avi|mov)$/i.test(\2)', source)
+        path.write_text(source)
+    switch = tree / "scripts/colors/switchwall.sh"
+    source = switch.read_text()
+    # Wallpaper changes must not rewrite the shared Plasma and GTK settings.
+    source = re.sub(r"(?ms)^    # Set GNOME color-scheme.*?^    fi\n", "", source)
+    if "extension=${extension,,}" not in source:
+        source = source.replace('local extension="${1##*.}"', 'local extension="${1##*.}"\n    extension=${extension,,}')
+    source = source.replace("pkill -f -9 mpvpaper", 'pkill -u "$(id -u)" -x mpvpaper')
+    if "printf -v video_path %q" not in source:
+        source = source.replace('    local video_path=$1\n', '    local video_path=$1\n    printf -v video_path %q "$video_path"\n')
+    source = source.replace(' "\\$monitor" "$video_path" &', ' "\\$monitor" $video_path &')
+    source = source.replace('    mv "$RESTORE_SCRIPT.tmp" "$RESTORE_SCRIPT"\n}', '    mv "$RESTORE_SCRIPT.tmp" "$RESTORE_SCRIPT"\n    chmod +x "$RESTORE_SCRIPT"\n}')
+    switch.write_text(source)
 
 
 def use_bash(tree):
@@ -122,12 +191,24 @@ def use_bash(tree):
     launcher.write_text(source)
 
 
+def preserve_desktop_theme(tree):
+    config = tree / "modules/common/Config.qml"
+    config.write_text(config.read_text().replace("property bool enableQtApps: true",
+                                                 "property bool enableQtApps: false"))
+    matugen = tree.parents[1] / "matugen/config.toml"
+    if matugen.exists():
+        source = re.sub(r"(?ms)^\[templates\.gtk[34]\]\n.*?(?=^\[|\Z)", "", matugen.read_text())
+        matugen.write_text(source)
+
+
 def migrate_app_commands(source, target):
     if not source.is_file():
         return
     settings = json.loads(source.read_text())
     apps = settings.get("apps", {})
-    changed = False
+    theming = settings.setdefault("appearance", {}).setdefault("wallpaperTheming", {})
+    changed = theming.get("enableQtApps") is not False
+    theming["enableQtApps"] = False
     for key, command in (("changePassword", "passwd"), ("update", "pkexec pacman -Syu")):
         if apps.get(key) == f"kitty -1 --hold=yes fish -i -c '{command}'":
             if key == "update":
@@ -146,6 +227,8 @@ if __name__ == "__main__":
     adapt_qt(config)
     fix_search_bindings(config)
     fix_terminal_colors(config)
+    enable_video_wallpapers(config)
+    preserve_desktop_theme(config)
     use_bash(config)
     if len(sys.argv) > 2:
         migrate_app_commands(Path(sys.argv[2]), config.parents[1] / "illogical-impulse/config.json")
