@@ -1,53 +1,112 @@
-0.49.0 → last version for Fedora 41
+# Пакеты для Hyprland 0.54.3 на РЕД ОС 8
 
-0.51.0 → likely the last version for Fedora 42 (as of 2025-09-15, hyprland-git fails to build on F42)
+В проекте 60 спеков. Для 11 уже есть исходные и бинарные RPM в `/home/hyprland`. Остальные 49 можно выбирать по функциям. Оценка относится к сборке своего репозитория и к использованию рабочего стола. Например, для запуска приложений нужен какой-нибудь лаунчер, но можно использовать готовый `wofi` вместо сборки `hyprlauncher`.
 
-0.51.0+ → would require Fedora 43
+**Как выбирать.** Укажи номера строк или названия пакетов. Если выбранному пакету нужны другие спеки из проекта, их надо включить в план сборки перед ним. Порядок ниже отражает приоритет, а порядок внутри цепочек указан отдельно.
 
-A collection of Hyprland and related packages:
+## 1. Основа — уже собрана
 
-* **[hyprland](https://wiki.hyprland.org/)** – A highly customizable dynamic tiling Wayland compositor that doesn't sacrifice on its looks.
-* **[xdg-desktop-portal-hyprland](https://wiki.hyprland.org/Useful-Utilities/Hyprland-desktop-portal/)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/xdg-desktop-portal-hyprland/xdg-desktop-portal-hyprland.spec) – xdg-desktop-portal backend for hyprland.
-* **hyprland-git** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprland-git/hyprland-git.spec) – Hyprland git snapshots.
-* **[hyprland-contrib](https://github.com/hyprwm/contrib)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprland-contrib/hyprland-contrib.spec) – Community scripts and utilities for Hypr projects.
-* **[hyprland-plugins](https://github.com/hyprwm/hyprland-plugins)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprland-plugins/hyprland-plugins.spec) – Official [plugins](https://wiki.hyprland.org/Plugins/Using-Plugins/) for the hyprland package. (Installed in /usr/lib64/hyprland)
-* **hyprland-plugins-git** – Official [plugins](https://wiki.hyprland.org/Plugins/Using-Plugins/) for the hyprland-git package. (Installed in /usr/lib64/hyprland)
-* **[hyprpaper](https://github.com/hyprwm/hyprpaper)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprpaper/hyprpaper.spec) – A blazing fast wayland [wallpaper](https://wiki.hyprland.org/hyprland-wiki/pages/Useful-Utilities/Wallpapers/) utility with IPC controls.
-* **[hyprpicker](https://github.com/hyprwm/hyprpicker)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprpicker/hyprpaper.spec) – A wlroots-compatible Wayland color picker.
-* **[hypridle](https://github.com/hyprwm/hypridle)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hypridle/hypridle.spec) - Hyprland's idle daemon.
-* **[hyprlock](https://github.com/hyprwm/hyprlock)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprlock/hyprlock.spec) - Hyprland's GPU-accelerated screen locking utility.
-* **[hyprsunset](https://github.com/hyprwm/hyprsunset)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprsunset/hyprsunset.spec) - An application to enable a blue-light filter on Hyprland.
-* **[hyprpolkitagent](https://github.com/hyprwm/hyprpolkitagent)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprpolkitagent/hyprpolkitagent.spec) - A simple polkit authentication agent for Hyprland.
-* **[hyprsysteminfo](https://github.com/hyprwm/hyprsysteminfo)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprsysteminfo/hyprsysteminfo.spec) - An application to display information about the running system.
-* **[hyprland-autoname-workspaces](https://github.com/hyprland-community/hyprland-autoname-workspaces)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprland-autoname-workspaces/hyprland-autoname-workspaces.spec) – Automatically rename workspaces with icons of started applications.
-* **[hyprshot](https://github.com/Gustash/Hyprshot)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprshot/hyprshot.spec) – A utility to easily take screenshots in Hyprland using your mouse.
-* **[satty](https://github.com/gabm/Satty)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/satty/satty.spec) – A screenshot annotation tool inspired by Swappy and Flameshot.
-* **[aylurs-gtk-shell](https://github.com/Aylur/ags)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/aylurs-gtk-shell/aylurs-gtk-shell.spec) - Aylurs's Gtk Shell (AGS), An eww inspired gtk widget system (legacy version).
-* **[aylurs-gtk-shell2](https://github.com/Aylur/ags)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/astal/aylurs-gtk-shell2/aylurs-gtk-shell2.spec) - CLI around [Astal](https://github.com/aylur/astal) to scaffold and run projects.
-* **[hyprpanel](https://hyprpanel.com/)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/astal/hyprpanel/hyprpanel.spec) - A Bar/Panel for Hyprland with extensive customizability.
-* **[waybar-git](https://github.com/Alexays/Waybar)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/waybar-git/waybar-git.spec) – waybar git snapshots.
-* **[eww-git](https://elkowar.github.io/eww/eww.html)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/eww-git/eww-git.spec) – A widget system made in Rust (git snapshots).
-* **[cliphist](https://github.com/sentriz/cliphist)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/cliphist/cliphist.spec) – Wayland clipboard manager.
-* **[nwg-clipman](https://github.com/nwg-piotr/nwg-clipman)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/nwg-clipman/nwg-clipman.spec) - GTK3-based GUI for cliphist.
-* **[swww](https://github.com/Horus645/swww)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/swww/swww.spec) – Efficient animated wallpaper daemon for wayland, controlled at runtime.
-* **[waypaper](https://github.com/anufrievroman/waypaper)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/waypaper/waypaper.spec) - GUI wallpaper manager.
-* **[hyprnome](https://github.com/donovanglover/hyprnome)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprnome/hyprnome.spec) – GNOME-like workspace switching in Hyprland.
-* **[hyprdim](https://github.com/donovanglover/hyprdim)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprdim/hyprdim.spec) – Automatically dim windows in Hyprland when switching between them.
-* **[swaylock-effects](https://github.com/jirutka/swaylock-effects)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/swaylock-effects/swaylock-effects.spec) - Swaylock, with fancy effects.
-* **[pyprland](https://github.com/hyprland-community/pyprland)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/pyprland/pyprland.spec) - Hyprland extensions.
-* **[mpvpaper](https://github.com/GhostNaN/mpvpaper)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/mpvpaper/mpvpaper.spec) - A video wallpaper program for wlroots based wayland compositors.
-* **[uwsm](https://github.com/Vladimir-csp/uwsm)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/uwsm/uwsm.spec) - Universal Wayland Session Manager.
-* **[qt6ct-kde](https://github.com/ilya-fedin/qt6ct)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/qt6ct-kde/qt6ct.spec) - Qt6 Configuration Utility, patched for proper integration with KDE applications.
-* **[hyprqt6engine](https://github.com/hyprwm/hyprqt6engine)** [(spec)](https://github.com/solopasha/hyprlandRPM/blob/master/hyprqt6engine/hyprqt6engine.spec) - Qt6 Theme Provider for Hyprland.
+Эти 11 спеков стоит сохранить для воспроизводимой сборки. Первые семь дают исполняемые файлы и библиотеки, необходимые на рабочем месте. Последние четыре нужны при сборке, их можно не ставить пользователю.
 
-## If you find this repository helpful, please consider supporting it with a donation
+| № | Спек | Назначение | Можно ли обойтись |
+|---|---|---|---|
+| 1 | `hyprland` 0.54.3 | Композитор Wayland, управление окнами, сеанс, `hyprctl`, `hyprpm`. Отдельно выпускаются `hyprland-devel` и `hyprland-uwsm`. | Основной пакет обязателен. Подпакеты нужны для разработки и сеанса UWSM соответственно. |
+| 2 | `aquamarine` 0.10.0 | Работа с видеовыходами, DRM/KMS и устройствами ввода. | Нет. RPM требует `libaquamarine.so.9`. |
+| 3 | `hyprutils` 0.11.0 | Общие типы данных, события, анимации, логирование и другие средства для программ Hyprland. | Нет. Нужна `libhyprutils.so.10`. |
+| 4 | `hyprlang` 0.6.8 | Разбирает конфигурацию Hyprland и других приложений экосистемы. | Нет. Нужна `libhyprlang.so.2`. |
+| 5 | `hyprgraphics` 0.5.0 | Загрузка изображений, обработка цветов и графических ресурсов. | Нет. Нужна `libhyprgraphics.so.4`. |
+| 6 | `hyprcursor` 0.1.13 | Поддержка тем курсора Hyprcursor и утилита для работы с ними. | Нет. Даже при использовании темы XCursor RPM требует `libhyprcursor.so.0`. |
+| 7 | `hyprwire` 0.3.0 | Обмен сообщениями между программами. `hyprctl` использует его для управления Hyprpaper. В пакете разработки есть генератор `hyprwire-scanner`. | Нет. Нужна `libhyprwire.so.3`. |
+| 8 | `hyprland-protocols` 0.7.0 | XML-описания расширений Wayland. Используются при сборке Hyprland, портала, Hypridle и Hyprsunset. | Для сборки нужен `hyprland-protocols-devel`. Для запуска готового Hyprland можно обойтись без него. |
+| 9 | `hyprwayland-scanner` 0.4.5 | Генерирует C++-код по описаниям протоколов Wayland. | Нужен при сборке Hyprland, Aquamarine и ряда утилит. На рабочем месте пропустить. |
+| 10 | `glaze` 7.0.0 | Заголовочная библиотека для работы с JSON в менеджере плагинов `hyprpm`. | Требуется при сборке с `hyprpm`. Отдельный RPM для запуска не нужен. |
+| 11 | `tomlplusplus` 3.4.0 | Заголовочная библиотека для TOML. Используется в Hyprcursor и `hyprpm`. | Нужна при сборке. Подходящую версию можно брать из доступных репозиториев РЕД ОС. |
 
-TJWXhcsoGQbbJTe9uxHd5QjdDu9yU7b2S3 (USDT TRC20)
+В журнале последней сборки Hyprland указан путь `/usr/share/hyprland-protocols`. В собранном RPM отсутствует `bundled(hyprland-protocols)`. Пересборка ради перехода на внешний пакет уже не нужна.
 
-TJWXhcsoGQbbJTe9uxHd5QjdDu9yU7b2S3 (Tron)
+## 2. Практичный рабочий стол — рекомендую в первую очередь
 
-0x03b1C69d364119441c6a6B41Aeb4859E62dFc366 (USDT Ethereum)
+| № | Спек | Назначение | Можно ли обойтись |
+|---|---|---|---|
+| 12 | `xdg-desktop-portal-hyprland` 1.3.11 | Портал для демонстрации экрана, выбора окна и глобальных сочетаний клавиш в приложениях. | Да, если эти возможности не нужны. Для видеоконференций я бы включил. Для файловых диалогов оставил бы `xdg-desktop-portal-gtk`. |
+| 13 | `hyprlock` 0.9.2 | Экран блокировки с аутентификацией через PAM. | Да, если выбран другой блокировщик. Для обычного рабочего места рекомендую один блокировщик. |
+| 14 | `hypridle` 0.1.7 | Отслеживает бездействие, вызывает блокировку, выключение дисплея или переход в сон по настроенным таймерам. | Да, при ручной блокировке. С `hyprlock` удобно настроить автоматическую блокировку. |
+| 15 | `hyprland-qt-support` 0.1.0 | Общий стиль и компоненты Qt/QML для приложений Hyprland. | Нужен для `hyprland-qtutils`, `hyprpolkitagent` и `hyprsysteminfo`. Без них можно пропустить. |
+| 16 | `hyprland-qtutils` 0.1.5 | Диалоговые окна Hyprland, уведомление об обновлении и экран поддержки проекта. | Да. Указан в рекомендациях основного RPM. Собирать после № 15. |
+| 17 | `uwsm` 0.23.3 | Управляет сеансом Wayland через пользовательские службы systemd, окружением и завершением программ. | Да, при обычном запуске Hyprland. Для уже собранного `hyprland-uwsm` обязателен. |
+| 18 | `hyprpolkitagent` 0.1.3 | Показывает диалоги подтверждения привилегированных действий в графических программах. | Можно использовать `polkit-kde` или `polkit-gnome`. Для этого спека нужны № 15 и `pkgconfig(polkit-qt6-1)`, поставщика которого не нашёл в кэше Mock. |
+| 19 | `hyprtoolkit` 0.2.0 | Библиотека для графических интерфейсов Hyprland. | Нужна для № 20, № 24 и новой версии № 21. Для этой группы предлагаю обновить до 0.4.1 и сверить SONAME. |
+| 20 | `hyprlauncher` 0.1.1 | Лаунчер и поиск приложений. В стандартной конфигурации 0.54.3 указан как `$menu`. | Можно заменить на `wofi`, изменив `$menu`. Для сборки нужен № 19. |
+| 21 | `hyprpaper` 0.7.6 | Обои по мониторам с управлением через IPC. | Да, можно использовать `swaybg`, `swww` или обойтись без обоев. Для управления через `hyprctl` 0.54.3 предлагаю обновить до 0.8.x с Hyprwire и № 19 версии 0.4.1 или выше. |
+| 22 | `hyprshot` 1.3.0 | Снимки экрана, окна или выделенной области с сохранением и копированием. | Да, достаточно `grim` и `slurp` либо `grimblast` из № 35. |
+| 23 | `hyprsunset` 0.3.3 | Регулирует цветовую температуру экрана для вечерней работы. | Да, если ночной режим не нужен. Для сборки требуется № 8. |
+| 24 | `hyprpwcenter` 0.1.1 | Графическое управление аудиоустройствами и потоками PipeWire. | Да, если используешь `pavucontrol`, `wpctl` или управление звуком из панели. Нужен № 19. |
+| 25 | `hyprsysteminfo` 0.1.3 | Окно с информацией об оборудовании и системе. | Да, можно использовать системные утилиты. Требует № 15. |
 
-bc1qna5rg328tdufshjhtjtkq69nraclqy4x77jr7w (BTC)
+**Первый набор для сборки** — № 12, 13, 14, 15, 16. Добавить № 17 для UWSM. Для графической авторизации и уведомлений доступны готовые агенты Polkit и `mako` или `dunst`. Их нужно запускать в сеансе, если они не активируются автоматически.
 
-0x03b1C69d364119441c6a6B41Aeb4859E62dFc366 (ETH)
+## 3. Можно взять из РЕД ОС
+
+В кэше профиля `redos-80-x86_64` есть перечисленные ниже пакеты. Для них собственный RPM нужен, только если нужна другая версия, конкретная правка или опция сборки.
+
+| № | Спек | Назначение | Можно ли обойтись |
+|---|---|---|---|
+| 26 | `kitty` 0.38.1 с Git-снимком | Терминал, который вызывает стандартная конфигурация Hyprland. | Пересборка не нужна. В кэше есть `kitty` 0.47.4. Можно выбрать другой терминал через `$terminal`. |
+| 27 | `waybar-git` 0.14.0 с Git-снимком | Панель рабочих пространств, часов, трея и состояния системы. | Можно взять готовый `waybar` 0.9.17 и проверить нужные модули. Git-снимок нужен только ради отсутствующих функций. Альтернатива — № 60. |
+| 28 | `cliphist` 0.7.0 | История буфера обмена с текстом и изображениями. | Да. Для истории можно взять 0.6.1 из РЕД ОС. Для обычного копирования достаточно `wl-clipboard`. |
+| 29 | `hyprpicker` 0.4.5 | Пипетка для выбора цвета на экране. Полезна для снимков и оформления. | Да. Есть 0.4.1 из РЕД ОС. Для `grimblast` из № 35 нужна одна из версий. |
+| 30 | `material-icons-fonts` 4.0.0 с Git-снимком | Шрифты Material Icons для значков в панелях и виджетах. | Да, если тема их не использует. Готовый пакет 4.0.0 есть в кэше. |
+
+## 4. По выбору пользователя
+
+| № | Спек | Назначение | Можно ли обойтись |
+|---|---|---|---|
+| 31 | `nwg-clipman` | Графический список истории буфера обмена. | Да, можно выбирать записи `cliphist` через меню. Требует № 28 или его системный аналог. |
+| 32 | `satty` | Редактор снимков с подписями, стрелками и выделением областей. | Да, если достаточно обычного снимка. Дополняет № 22 или `grimblast`. |
+| 33 | `nwg-look` | Графическая настройка GTK3, тем, значков и курсоров. | Да, если настраиваешь GTK вручную. Этот спек требует № 34. |
+| 34 | `xcur2png` | Конвертирует XCursor в PNG, например для предварительного просмотра темы. | Да, если не нужен № 33 или самостоятельная конвертация. |
+| 35 | `hyprland-contrib` | Набор утилит `grimblast`, `hyprprop`, `scratchpad`, `shellevents`, `try_swap_workspace` и `hdrop`. | Да. Полезны для снимков, диагностики окон и автоматизации. Можно установить отдельные подпакеты. |
+| 36 | `pyprland` | Запускает расширения Hyprland, включая выдвижные окна и автоматизацию рабочих пространств. | Да. Выбирать под конкретное расширение. |
+| 37 | `hyprland-autoname-workspaces` | Автоматически меняет имена рабочих пространств по открытым приложениям. | Да, если устраивают стандартные имена и номера. |
+| 38 | `hyprnome` | Переключение рабочих пространств в стиле GNOME. | Да, можно пользоваться встроенными командами Hyprland. |
+| 39 | `hyprdim` | Затемняет окна при смене фокуса. | Да, для простого затемнения есть настройки самого Hyprland. |
+| 40 | `hyprland-plugins` | Нативные плагины, например обзор рабочих пространств, заголовки окон, эффекты и дополнительные команды. | Да. Собирать под конкретную версию Hyprland. Для 0.54.3 нужен другой коммит, чем в текущем спеке. |
+| 41 | `swaylock-effects` | Альтернативный блокировщик с визуальными эффектами. | Да, если есть № 13. Для одного сеанса достаточно одного блокировщика. |
+| 42 | `swww` | Демон для смены обоев с переходами и анимацией. | Да, если выбран № 21. Полезен для анимированных обоев и № 46. |
+| 43 | `mpvpaper` | Воспроизводит видео как обои через mpv. | Да, для статических обоев не нужен. |
+| 44 | `python-screeninfo` | Python-библиотека для определения размеров и расположения мониторов. | Да, если не выбран № 46. Для него нужен `python3-screeninfo`. |
+| 45 | `python-imageio-ffmpeg` | Python-обёртка для работы с видео через FFmpeg. | Да, если не выбран № 46. Требует `/usr/bin/ffmpeg`. В `Source` ошибочно указано имя архива `screeninfo`. |
+| 46 | `waypaper` | Графический выбор обоев, который управляет внешним движком, например `swww` или `hyprpaper`. | Да, если обои задаются в конфиге. Для 2.7 нужны № 44 и 45, а также работающий движок обоев. |
+| 47 | `matugen` | Генерирует палитры Material You из изображений и применяет их к шаблонам конфигов. | Да. Полезен при автоматической смене тем, рекомендован HyprPanel. |
+| 48 | `hellwal` | Генератор палитры из изображения в стиле Pywal. | Да, можно выбрать № 47 или задать цвета вручную. |
+| 49 | `hyprqt6engine` | Настройка оформления Qt6-приложений в Hyprland. | Да, если подходит стандартная тема. В кэше Mock не нашёл `KF6ColorScheme`, `KF6Config` и `KF6IconThemes`. |
+| 50 | `eww-git` | Конструктор панелей и виджетов с собственной конфигурацией. | Да, если хватает Waybar или HyprPanel. Требует отдельной настройки виджетов. |
+| 51 | `aylurs-gtk-shell` | AGS 1.x для написанных на старом API оболочек и виджетов на GTK3. | Да. Нужен только для существующих конфигураций AGS 1.x. Для HyprPanel нужен № 59. |
+
+## 5. HyprPanel и Astal — отдельная ветка
+
+Если выбор пал на Waybar, можно пропустить все девять спеков. В этом проекте вложенные спеки лежат в `astal/<имя>/<имя>.spec`. Перед их массовой сборкой нужно адаптировать `build_hyprland.py`, который сейчас ищет только `<имя>/<имя>.spec`.
+
+| № | Спек | Назначение | Можно ли обойтись |
+|---|---|---|---|
+| 52 | `appmenu-glib-translator` | Преобразование меню приложений для GLib/GTK, в частности для интеграции с треем. | Нужен при сборке № 55. Вне Astal можно пропустить. |
+| 53 | `astal-io` | Базовая библиотека ввода-вывода и связи между процессами для Astal. | Нужна для № 54–58. |
+| 54 | `astal` | Основа оболочки на GTK3, окна и виджеты. | Нужна для сборки № 55 и 56. |
+| 55 | `astal-libs` | Модули для рабочего стола, трея, сети, батареи, звука, уведомлений и Hyprland. | Нужны для № 59. Собирать после № 52–54. |
+| 56 | `astal-gjs` | Привязки Astal для JavaScript через GJS. | Нужны для № 59. Собирать после № 53 и 54. |
+| 57 | `astal-gtk4` | Вариант оболочки Astal для GTK4. | Рекомендован № 59. Можно пропустить, если выбранная конфигурация не использует GTK4. |
+| 58 | `astal-lua` | Привязки Astal для Lua. | Да, HyprPanel их не требует. Нужны для собственных конфигураций на Lua. |
+| 59 | `aylurs-gtk-shell2` | AGS 2.x, инструмент сборки и запуска оболочек на Astal и TypeScript. | Нужен для № 60. Требует № 55 и 56, а также архив Go-зависимостей. |
+| 60 | `hyprpanel` | Готовая панель с меню, настройками, треем и виджетами. | Да, если выбрана другая панель. Для сборки и работы нужен № 59. |
+
+Для HyprPanel порядок такой: № 52 и 53 → № 54 → № 55 и 56 → № 59 → № 60. № 57 и 58 добавляются по необходимости. У № 54 и 55 есть взаимная связь: `astal-libs` требует заголовки `astal` для сборки, а установленный `astal` требует `astal-libs`. Для первой сборки с нуля следует проверить, что Mock сможет установить `astal-devel` до публикации `astal-libs`.
+
+## Что проверить перед следующей сборкой
+
+- Для C++-утилит из форка проверить использование `gcc-toolset-15`. В большинстве дополнительных спеков сейчас указан обычный `gcc-c++`.
+- Для № 12 и 13 явно пронумеровать `Source0` и `Source1`, поскольку в `%prep` используется `%{SOURCE1}`. Для № 14 проверить путь установки встроенного sdbus-c++ в `PKG_CONFIG_PATH`.
+- Для № 40 в [официальной таблице совместимости](https://github.com/hyprwm/hyprland-plugins/blob/main/hyprpm.toml) указан коммит `6acc0738f298f5efe40a99db2c12449112d65633`. Текущий спек использует `e689220…`. Проверить состав плагинов и привязку к версии Hyprland.
+- Для № 21 проверить переход на [Hyprpaper 0.8.x](https://github.com/hyprwm/hyprpaper/releases/tag/v0.8.0) и [зависимости 0.8.2](https://github.com/hyprwm/hyprpaper/blob/v0.8.2/CMakeLists.txt). Синтаксис конфигурации изменился.
+- Для № 46 зависимости Python указаны в [setup.py Waypaper 2.7](https://github.com/anufrievroman/waypaper/blob/2.7/setup.py). Для № 28, 33 и 59 перед сборкой нужны локальные архивы Go-зависимостей. У № 30 загрузка исходников через Git происходит в `%prep`.
+
+Основа оценки — спеки проекта, метаданные RPM в `/home/hyprland`, журнал последнего запуска Mock, кэш репозиториев профиля `redos-80-x86_64` и [рекомендации Hyprland 0.54](https://wiki.hypr.land/0.54.0/Useful-Utilities/Must-have/). Наличие пакета в кэше не гарантирует, что все его зависимости разрешатся при сборке. Дополнительные пакеты в рамках обзора не собирались.

@@ -8,7 +8,6 @@ Release:        1%{?dist}
 Summary:        Dynamic tiling Wayland compositor that doesn't sacrifice on its looks
 
 # hyprland: BSD-3-Clause
-# subprojects/hyprland-protocols: BSD-3-Clause
 # subproject/udis86: BSD-2-Clause
 # protocols/ext-workspace-unstable-v1.xml: HPND-sell-variant
 # protocols/wlr-foreign-toplevel-management-unstable-v1.xml: HPND-sell-variant
@@ -26,6 +25,7 @@ Source2:        https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbc
 BuildRequires:  cmake
 BuildRequires:  cmake(hyprwayland-scanner) >= 0.3.10
 BuildRequires:  glaze-devel >= 7.0.0
+BuildRequires:  pkgconfig(hyprland-protocols) >= 0.6.4
 # hyprctl uses IClientSocket::roundtrip(), available in hyprwire 0.3.0.
 BuildRequires:  pkgconfig(hyprwire) >= 0.3.0
 BuildRequires:  pkgconfig(hyprwire-scanner) >= 0.3.0
@@ -99,7 +99,6 @@ BuildRequires:  xkeyboard-config-devel
 Provides:       bundled(libxkbcommon) = %{libxkbcommon_version}
 %endif
 Provides:       bundled(udis86) = 1.7.2
-Provides:       bundled(hyprland-protocols) = 0.6.4
 
 Requires:       xorg-x11-server-Xwayland%{?_isa}
 Requires:       aquamarine%{?_isa} >= 0.9.3
@@ -109,11 +108,11 @@ Requires:       hyprlang%{?_isa} >= 0.6.7
 Requires:       hyprutils%{?_isa} >= 0.11.0
 
 # Used in the default configuration
-Recommends:     kitty
 Recommends:     wofi
 Recommends:     playerctl
 Recommends:     brightnessctl
 Recommends:     hyprland-qtutils
+Recommends:     xdg-desktop-portal-hyprland
 # Lack of graphical drivers may hurt the common use case
 Recommends:     mesa-dri-drivers
 # Logind needs polkit to create a graphical session
@@ -161,7 +160,8 @@ Requires:       pkgconfig(xkbcommon) >= %{libxkbcommon_version}
 %autosetup -n hyprland-source
 test "$(cat VERSION)" = "%{version}"
 cp -p subprojects/udis86/LICENSE LICENSE-udis86
-cp -p subprojects/hyprland-protocols/LICENSE LICENSE-hyprland-protocols
+# Prevent CMake from falling back to the bundled protocol definitions.
+rm -rf subprojects/hyprland-protocols
 %if 0%{?redos} <= 8
 tar -xf %{SOURCE2}
 %endif
@@ -213,7 +213,7 @@ sed -i 's|@@HYPRLAND_VERSION@@|%{version}|g' %{buildroot}%{_rpmconfigdir}/macros
 
 
 %files
-%license LICENSE LICENSE-udis86 LICENSE-hyprland-protocols
+%license LICENSE LICENSE-udis86
 %if 0%{?redos} <= 8
 %license libxkbcommon-xkbcommon-%{libxkbcommon_version}/LICENSE
 %endif

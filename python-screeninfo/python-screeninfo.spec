@@ -1,14 +1,15 @@
 Name:           python-screeninfo
 Version:        0.8.1
-Release:        %autorelease -b5
+Release:        5%{?dist}
 Summary:        Fetch location and size of physical screens
 
 License:        MIT
 URL:            https://github.com/rr-/screeninfo
-Source:         %{url}/archive/%{version}/screeninfo-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/%{version}.tar.gz#/screeninfo-%{version}.tar.gz
 
 BuildArch:      noarch
-BuildRequires:  python3-devel
+BuildRequires:  python3-devel >= 3.11
+BuildRequires:  pyproject-rpm-macros
 BuildRequires:  %{py3_dist pytest}
 
 %global _description %{expand:
@@ -25,7 +26,7 @@ Summary:        %{summary}
 %autosetup -p1 -n screeninfo-%{version}
 
 %generate_buildrequires
-%pyproject_buildrequires
+%pyproject_buildrequires -R
 
 %build
 %pyproject_wheel
@@ -42,4 +43,5 @@ Summary:        %{summary}
 %license LICENSE.md
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.8.1-5
+- Build for hyprland 0.54.x

@@ -1,17 +1,17 @@
 Name:           uwsm
-Version:        0.23.3
-Release:        %autorelease -b3
+Version:        0.28.0
+Release:        1%{?dist}
 Summary:        Universal Wayland Session Manager
 
 License:        MIT
 URL:            https://github.com/Vladimir-csp/uwsm
-Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 BuildArch:      noarch
 
 BuildRequires:  desktop-file-utils
-BuildRequires:  meson
+BuildRequires:  meson >= 1.3.0
 BuildRequires:  python-rpm-macros
-BuildRequires:  python3
+BuildRequires:  python3 >= 3.10
 BuildRequires:  python3-dbus
 BuildRequires:  python3-pyxdg
 BuildRequires:  scdoc
@@ -58,7 +58,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 
 %files
 %doc %{_docdir}/%{name}/
-%license LICENSE
+%license %{_licensedir}/%{name}/LICENSE
 %{_bindir}/%{name}
 %{_bindir}/%{name}-app
 %{_bindir}/%{name}-terminal
@@ -67,6 +67,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_bindir}/fumon
 %{_bindir}/uuctl
 %{_datadir}/%{name}/
+%{_libexecdir}/%{name}/
 %{_datadir}/applications/uuctl.desktop
 %{_mandir}/man1/%{name}.1.*
 %{_mandir}/man1/fumon.1.*
@@ -74,9 +75,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_mandir}/man1/uwsm-app.1.*
 %{_mandir}/man3/%{name}-plugins.3.*
 %{_userunitdir}/fumon.service
+%{_userunitdir}/app-.scope.d/50-uwsm.conf
+%{_userunitdir}/app-.service.d/50-uwsm.conf
+%{_prefix}/lib/systemd/user-preset/80-fumon.preset
 %{_userunitdir}/*-graphical.slice
 %{_userunitdir}/wayland-*.service
 %{_userunitdir}/wayland-*.target
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.28.0-1
+- Build for hyprland 0.54.x

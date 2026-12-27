@@ -1,6 +1,8 @@
-%global commit0 e689220b1740aa99ca67fa06055792f82fa9ed85
+%global commit0 6acc0738f298f5efe40a99db2c12449112d65633
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
-%global bumpver 1345
+%global bumpver 1346
+%global hyprland_version 0.54.3
+%global hyprland_evr %{hyprland_version}-1%{?dist}
 
 %global __provides_exclude_from ^(%{_libdir}/hyprland/.*\\.so)$
 
@@ -35,18 +37,27 @@ end
 
 Name:           %{pluginsmetaname}
 Version:        0.1^%{bumpver}.git%{shortcommit0}
-Release:        %autorelease
+Release:        1%{?dist}
 Summary:        Official plugins for Hyprland
 
 License:        BSD-3-Clause
 URL:            https://github.com/hyprwm/hyprland-plugins
-Source:         %{url}/archive/%{commit0}/%{name}-%{commit0}.tar.gz
+Source:         %{url}/archive/%{commit0}.tar.gz#/%{name}-%{commit0}.tar.gz
 
+%if 0%{?redos} == 8
+BuildRequires:  gcc-toolset-15
+BuildRequires:  gcc-toolset-15-gcc-c++
+%else
 BuildRequires:  gcc-c++
+%endif
 BuildRequires:  meson
-BuildRequires:  %{hyprlandpkg}-devel
+BuildRequires:  ninja-build
+BuildRequires:  pkgconfig
+BuildRequires:  %{hyprlandpkg}-devel = %{hyprland_evr}
+BuildRequires:  pkgconfig(libudev)
+BuildRequires:  pkgconfig(xkbcommon)
 
-Requires:       %{hyprlandpkg} = %_hyprland_version
+Requires:       %{hyprlandpkg} = %{hyprland_evr}
 
 # print Recommends: for each plugin
 %{lua:for w in rpm.expand('%plugins'):gmatch("%S+") do print("Recommends: hyprland-plugin-"..w..(rpm.expand("%build_for") == "git" and "-git" or "")..'\n') end}
@@ -56,7 +67,7 @@ Requires:       %{hyprlandpkg} = %_hyprland_version
 
 %define _package() \%package -n hyprland-plugin-%1%{?pluginssuffix:%{pluginssuffix}}\
 Summary:       %1 plugin for %{hyprlandpkg}\
-Requires:      %{hyprlandpkg} = %_hyprland_version\
+Requires:      %{hyprlandpkg} = %{hyprland_evr}\
 \%description  -n hyprland-plugin-%1%{?pluginssuffix:%{pluginssuffix}}\
 \%1 plugin for %{hyprlandpkg}.\
 \%files -n     hyprland-plugin-%1%{?pluginssuffix:%{pluginssuffix}}\
@@ -73,6 +84,9 @@ Requires:      %{hyprlandpkg} = %_hyprland_version\
 
 
 %build
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
 for plugin in %{plugins}
 do
 pushd $plugin
@@ -83,6 +97,9 @@ done
 
 
 %install
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
 for plugin in %{plugins}
 do
 pushd $plugin
@@ -92,7 +109,10 @@ done
 
 
 %files
+%license LICENSE
+%doc README.md
 
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.1^%{bumpver}.git%{shortcommit0}-1
+- Build for hyprland 0.54.x

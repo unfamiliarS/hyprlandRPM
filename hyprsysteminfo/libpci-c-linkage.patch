@@ -1,0 +1,14 @@
+diff --git a/src/utils/SystemInfo.cpp b/src/utils/SystemInfo.cpp
+--- a/src/utils/SystemInfo.cpp
++++ b/src/utils/SystemInfo.cpp
+@@ -20,7 +20,10 @@
+ #include <linux/sysinfo.h>
+ #include <unistd.h>
+ #include <glob.h>
++
++extern "C" {
+ #include <pci/pci.h>
++}
+ 
+ using namespace Hyprutils::File;
+ using namespace Hyprutils::String;

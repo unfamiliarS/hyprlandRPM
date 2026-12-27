@@ -1,16 +1,16 @@
-%global commit0 32e1a75b65553daefb419f0906ce19e04815aa3a
+%global commit0 1f71628d86a7701fd5ba0f8aeabe15376f4c6afc
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
-%global bumpver 80
+%global bumpver 81
 
 Name:           hyprland-contrib
 Version:        0.1%{?bumpver:^%{bumpver}.git%{shortcommit0}}
-Release:        %autorelease
+Release:        1%{?dist}
 Summary:        Community scripts and utilities for Hypr projects
 BuildArch:      noarch
 
 License:        MIT
 URL:            https://github.com/hyprwm/contrib
-Source0:        %{url}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
+Source0:        %{url}/archive/%{commit0}.tar.gz#/%{name}-%{shortcommit0}.tar.gz
 
 BuildRequires:  make
 BuildRequires:  scdoc
@@ -21,13 +21,15 @@ Recommends:     scratchpad
 Recommends:     hyprprop
 Recommends:     grimblast
 Recommends:     hdrop
+Recommends:     cycle-layout
 
 %description
 %{summary}.
 
 %package -n grimblast
 Summary:        A helper for screenshots within hyprland
-Requires:       grim slurp wl-clipboard jq /usr/bin/notify-send hyprpicker /usr/bin/gdbus
+Requires:       hyprland grim slurp wl-clipboard jq /usr/bin/notify-send /usr/bin/gdbus
+Requires:       hyprpicker >= 0.4.8
 
 %description -n grimblast
 %{summary}.
@@ -97,12 +99,34 @@ Recommends:     /usr/bin/notify-send
 %{_mandir}/man1/hdrop.1.*
 
 
+%package -n cycle-layout
+Summary:        Cycle the layout of the current Hyprland workspace
+Requires:       hyprland jq /usr/bin/notify-send
+
+%description -n cycle-layout
+%{summary}.
+
+%files -n cycle-layout
+%{_bindir}/cycle-layout
+
+%package -n hyprosd-mako
+Summary:        On-screen volume, microphone and brightness notifications for Mako
+Requires:       mako wireplumber brightnessctl /usr/bin/notify-send
+
+%description -n hyprosd-mako
+%{summary}.
+
+%files -n hyprosd-mako
+%{_bindir}/brightness-notify
+%{_bindir}/mic-notify
+%{_bindir}/volume-notify
+
 %prep
 %autosetup -n contrib-%{commit0}
 
 
 %install
-for script in grimblast hyprprop scratchpad shellevents try_swap_workspace hdrop
+for script in grimblast hyprprop scratchpad shellevents try_swap_workspace hdrop cycle-layout hyprosd-mako
 do
 pushd $script
 %make_install DESTDIR=%{buildroot} PREFIX=%{buildroot}%{_prefix}
@@ -116,4 +140,5 @@ done
 
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.1%{?bumpver:^%{bumpver}.git%{shortcommit0}}-1
+- Build for hyprland 0.54.x

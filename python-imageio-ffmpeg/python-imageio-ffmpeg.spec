@@ -1,14 +1,15 @@
 Name:           python-imageio-ffmpeg
-Version:        0.6.0
-Release:        %autorelease -b4
+Version:        0.8.2
+Release:        1%{?dist}
 Summary:        FFMPEG wrapper for Python
 
 License:        BSD-2-Clause
 URL:            https://github.com/imageio/imageio-ffmpeg
-Source:         %{url}/archive/v%{version}/screeninfo-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/imageio-ffmpeg-%{version}.tar.gz
 
 BuildArch:      noarch
-BuildRequires:  python3-devel
+BuildRequires:  python3-devel >= 3.11
+BuildRequires:  pyproject-rpm-macros
 BuildRequires:  python3-setuptools
 
 %global _description %{expand:
@@ -25,17 +26,20 @@ Requires:       /usr/bin/ffmpeg
 %prep
 %autosetup -p1 -n imageio-ffmpeg-%{version}
 
+%generate_buildrequires
+%pyproject_buildrequires -R
+
 %build
-%py3_build
+%pyproject_wheel
 
 %install
-%py3_install
+%pyproject_install
+%pyproject_save_files imageio_ffmpeg
 
-%files -n python3-imageio-ffmpeg
+%files -n python3-imageio-ffmpeg -f %{pyproject_files}
 %doc README.md
 %license LICENSE
-%{python3_sitelib}/imageio_ffmpeg-*.egg-info/
-%{python3_sitelib}/imageio_ffmpeg/
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.8.2-1
+- Build for hyprland 0.54.x

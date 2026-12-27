@@ -19,18 +19,21 @@ def add_options(parser, item):
                         help="Профиль Mock (по умолчанию redos-80-x86_64, как в m80)")
     parser.add_argument("--force", action="store_true",
                         help="Пересобрать пакеты, даже если они уже есть в репозитории")
+    parser.add_argument("--urgent-success", action="store_true",
+                        help="Отправлять уведомления об успехе с высоким приоритетом")
     parser.add_argument("--repo", type=Path, default=Path("/home/hyprland"),
                         help="Каталог репозитория (по умолчанию /home/hyprland)")
 
 
-def notify(message, failed=False):
+def notify(message, failed=False, urgent=False):
     print(message, file=sys.stderr if failed else sys.stdout, flush=True)
-    if shutil.which("notify-send"):
-        try:
-            subprocess.run(["notify-send", "-u", "critical" if failed else "normal",
-                            "Сборка RPM", message], check=False, timeout=5)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+    urgency = "critical" if failed or urgent else "normal"
+    try:
+        subprocess.run(["notify-send", "--app-name", "Сборка RPM", "-u", urgency,
+                        "Сборка RPM", message], check=True, timeout=5)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        print(f"Не удалось отправить уведомление через notify-send: {error}",
+              file=sys.stderr, flush=True)
 
 
 def published_sources(repo):
@@ -84,7 +87,7 @@ def rebuild(srpm, config, repo):
         raise
 
 
-def run_batch(stages, prepare, config, repo, srpm_only=False, force=False):
+def run_batch(stages, prepare, config, repo, srpm_only=False, force=False, urgent_success=False):
     total = sum(len(stage) for stage in stages)
     skipped = 0
     current = "Подготовка"
@@ -107,11 +110,12 @@ def run_batch(stages, prepare, config, repo, srpm_only=False, force=False):
                 if build_source:
                     build_source()
                 if srpm_only:
-                    notify(f"Собран SRPM\n{srpm}")
+                    notify(f"Собран SRPM\n{srpm}", urgent=urgent_success)
                 else:
                     rebuild(srpm, config, repo)
                     published.add(srpm.name)
-                    notify(f"Сборка в Mock завершена. {srpm.name} опубликован в {repo}")
+                    notify(f"Сборка в Mock завершена. {srpm.name} опубликован в {repo}",
+                           urgent=urgent_success)
     except KeyboardInterrupt:
         notify(f"Сборка прервана. {current}", failed=True)
         return 130
@@ -119,9 +123,11 @@ def run_batch(stages, prepare, config, repo, srpm_only=False, force=False):
         notify(f"Сборка остановлена. {current}. {error}", failed=True)
         return 1
     if srpm_only:
-        notify(f"Сборка завершена. Исходных пакетов — {total}\n{srpm.parent}")
+        notify(f"Сборка завершена. Исходных пакетов — {total}\n{srpm.parent}",
+               urgent=urgent_success)
     else:
-        notify(f"Сборка завершена. Собрано — {total - skipped}, пропущено — {skipped}\n{repo}")
+        notify(f"Сборка завершена. Собрано — {total - skipped}, пропущено — {skipped}\n{repo}",
+               urgent=urgent_success)
     return 0
 
 
@@ -141,7 +147,7 @@ def main():
             if not path.is_file() or not path.name.endswith((".src.rpm", ".nosrc.rpm")):
                 parser.error(f"Ожидался файл SRPM, получен {item}")
     return run_batch(stages, lambda item: (Path(item).resolve(), None),
-                     args.config, args.repo, force=args.force)
+                     args.config, args.repo, force=args.force, urgent_success=args.urgent_success)
 
 
 if __name__ == "__main__":

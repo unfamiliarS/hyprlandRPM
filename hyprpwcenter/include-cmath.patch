@@ -1,0 +1,23 @@
+diff --git a/src/pw/PwNode.cpp b/src/pw/PwNode.cpp
+--- a/src/pw/PwNode.cpp
++++ b/src/pw/PwNode.cpp
+@@ -4,6 +4,8 @@
+ #include "../helpers/Logger.hpp"
+ #include "PwConstants.hpp"
+ 
++#include <cmath>
++
+ extern "C" {
+ #include <pipewire/pipewire.h>
+ #include <spa/utils/defs.h>
+diff --git a/src/ui/graph/GraphConnection.cpp b/src/ui/graph/GraphConnection.cpp
+--- a/src/ui/graph/GraphConnection.cpp
++++ b/src/ui/graph/GraphConnection.cpp
+@@ -3,6 +3,7 @@
+ #include "Graph.hpp"
+ #include "../UI.hpp"
+ 
++#include <cmath>
+ #include <hyprutils/animation/BezierCurve.hpp>
+ 
+ using namespace Hyprutils::Math;

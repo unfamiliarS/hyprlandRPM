@@ -17,10 +17,21 @@ from build_mock import add_options, run_batch
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = [
-    ["hyprutils", "hyprwayland-scanner", "glaze", "tomlplusplus"],
+    ["hyprutils", "hyprwayland-scanner", "hyprland-protocols", "glaze", "tomlplusplus"],
     ["hyprlang", "hyprgraphics", "hyprwire", "aquamarine"],
     ["hyprcursor"],
     ["hyprland"],
+    [
+        "xdg-desktop-portal-hyprland", "hyprlock", "hypridle", "hyprland-qt-support",
+        "uwsm", "hyprtoolkit", "hyprpicker", "hyprsunset",
+    ],
+    [
+        "hyprland-qtutils", "hyprpolkitagent", "hyprlauncher", "hyprpaper",
+        "hyprpwcenter", "hyprsysteminfo", "hyprshot", "hyprland-contrib",
+        "hyprland-plugins",
+    ],
+    ["pyprland", "hyprland-autoname-workspaces", "swww", "python-screeninfo", "python-imageio-ffmpeg"],
+    ["waypaper"],
 ]
 CHANGELOG = """%changelog
 * Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - {version_release}
@@ -98,7 +109,8 @@ def main():
         for name in stage:
             if Path(name).name != name or not (ROOT / name / f"{name}.spec").is_file():
                 parser.error(f"Не найден спек {name}/{name}.spec")
-    return run_batch(stages, prepare_package, args.config, args.repo, args.srpm_only, args.force)
+    return run_batch(stages, prepare_package, args.config, args.repo,
+                     srpm_only=args.srpm_only, force=args.force, urgent_success=args.urgent_success)
 
 
 if __name__ == "__main__":

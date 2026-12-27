@@ -3,7 +3,7 @@
 
 Name:           swww
 Version:        0.11.2
-Release:        %autorelease
+Release:        1%{?dist}
 Summary:        Efficient animated wallpaper daemon for wayland, controlled at runtime
 # 0BSD OR MIT OR Apache-2.0
 # Apache-2.0
@@ -24,9 +24,11 @@ Summary:        Efficient animated wallpaper daemon for wayland, controlled at r
 License:        GPL-3.0-only AND (0BSD OR MIT OR Apache-2.0) AND Apache-2.0 AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND BSD-2-Clause AND BSD-3-Clause AND MIT AND (MIT OR Apache-2.0) AND (MIT OR Apache-2.0 OR NCSA) AND (CC0-1.0 OR Apache-2.0) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT) AND Zlib
 
 URL:            https://github.com/LGFae/swww
-Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 BuildRequires:  cargo-rpm-macros >= 24
+BuildRequires:  rust >= 1.89.0
+BuildRequires:  cargo >= 1.89.0
 BuildRequires:  pkgconfig(dav1d)
 BuildRequires:  pkgconfig(liblz4)
 BuildRequires:  pkgconfig(wayland-client)
@@ -40,7 +42,7 @@ BuildRequires:  scdoc
 
 %prep
 %autosetup -p1
-cargo vendor
+cargo vendor --locked vendor
 %cargo_prep -v vendor
 
 %build
@@ -77,4 +79,5 @@ install -Dpm644 ./doc/generated/*.1 -t %{buildroot}%{_mandir}/man1
 %{zsh_completions_dir}/_%{name}
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.11.2-1
+- Build for hyprland 0.54.x

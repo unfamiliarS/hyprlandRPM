@@ -1,44 +1,49 @@
 Name:           hyprsysteminfo
-Version:        0.1.3
-Release:        %autorelease -b14
+Version:        0.2.0
+Release:        1%{?dist}
 Summary:        An application to display information about the running system
-License:        BSD-3-Clause
+License:        BSD-3-Clause AND MIT
 URL:            https://github.com/hyprwm/hyprsysteminfo
-Source:         %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
-Patch:          fix-build.diff
+Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+Patch:          libpci-c-linkage.patch
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 ExcludeArch:    %{ix86}
 
 BuildRequires:  cmake
+BuildRequires:  pkgconfig
 BuildRequires:  desktop-file-utils
+%if 0%{?redos} == 8
+BuildRequires:  gcc-toolset-15
+BuildRequires:  gcc-toolset-15-gcc-c++
+%else
 BuildRequires:  gcc-c++
+%endif
 
-BuildRequires:  cmake(Qt6Quick)
-BuildRequires:  cmake(Qt6QuickControls2)
-BuildRequires:  cmake(Qt6WaylandClient)
-BuildRequires:  cmake(Qt6Widgets)
-BuildRequires:  qt6-qtbase-private-devel
-BuildRequires:  wayland-devel
-BuildRequires:  pkgconfig(hyprutils)
-
-Requires:       /usr/bin/lscpu
-Requires:       /usr/bin/lspci
-Requires:       /usr/bin/free
-Requires:       hyprland-qt-support%{?_isa}
+BuildRequires:  glaze-devel >= 7.0.0
+BuildRequires:  pkgconfig(hyprtoolkit) >= 0.5.4
+BuildRequires:  pkgconfig(hyprutils) >= 0.10.2
+BuildRequires:  pkgconfig(libdrm)
+BuildRequires:  pkgconfig(libpci)
+BuildRequires:  pkgconfig(pixman-1)
 
 %description
-A tiny qt6/qml application to display information about the running system,
-or copy diagnostics data, without the terminal.
+Display system and hardware information and copy diagnostics using Hyprtoolkit.
 
 %prep
 %autosetup -p1
 
 %build
-%cmake
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
+%cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_REQUIRE_FIND_PACKAGE_glaze=ON
 %cmake_build
 
 %install
+%if 0%{?redos} == 8
+source /usr/lib/gcc-toolset/15-env.source
+%endif
 %cmake_install
 
 %check
@@ -51,4 +56,5 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_datadir}/applications/%{name}.desktop
 
 %changelog
-%autochangelog
+* Sat Dec 26 2026 Semyon Klintsov <semen.klincov@red-soft.ru> - 0.2.0-1
+- Build for hyprland 0.54.x
