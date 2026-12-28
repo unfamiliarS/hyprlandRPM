@@ -15,7 +15,10 @@
  elif [[ "$OS_DISTRO_ID_LIKE" == "arch" ]]; then
 --- a/setup
 +++ b/setup
-@@ -63,6 +63,10 @@
+@@ -63,6 +63,13 @@
++if [[ "$OS_GROUP_ID" == redos && "$SUBCMD_NAME" == uninstall ]]; then
++  exec python3 ./sdata/dist-redos/uninstall.py "$@"
++fi
  if [[ -f "${SUBCMD_DIR}/options.sh" ]];
    then source "${SUBCMD_DIR}/options.sh"
  fi

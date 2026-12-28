@@ -2,7 +2,7 @@
 
 Name:           hypridle
 Version:        0.1.8
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Hyprland's idle daemon
 License:        BSD-3-Clause AND LGPL-2.1-or-later
 URL:            https://github.com/hyprwm/hypridle
@@ -64,6 +64,8 @@ source /usr/lib/gcc-toolset/15-env.source
 %endif
 %cmake_install
 rm %{buildroot}%{_datadir}/hypr/hypridle.conf
+sed -i '/^ConditionEnvironment=WAYLAND_DISPLAY$/a ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland' \
+    %{buildroot}%{_userunitdir}/%{name}.service
 
 %files
 %license LICENSE sdbus-cpp-%{sdbus_version}/COPYING

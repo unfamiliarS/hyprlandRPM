@@ -1,0 +1,15 @@
+diff --git a/src/backend/drm/DRM.cpp b/src/backend/drm/DRM.cpp
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -1496,7 +1496,10 @@
+ void Aquamarine::SDRMConnector::disconnect() {
+     if (!output) {
+-        backend->backend->log(AQ_LOG_DEBUG, std::format("drm: Not disconnecting connector {} because it's already disconnected", szName));
++        // Both backends are weak references and may have expired during shutdown.
++        if (const auto drm = backend.lock())
++            if (const auto owner = drm->backend.lock())
++                owner->log(AQ_LOG_DEBUG, std::format("drm: Not disconnecting connector {} because it's already disconnected", szName));
+         return;
+     }
+ 
+     output->events.destroy.emit();

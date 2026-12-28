@@ -37,7 +37,10 @@ install -m 644 "$tools/end4/prepare_qml.py" "$target/sdata/dist-redos/prepare_qm
 install -m 644 "$tools/end4/render_terminal.py" "$target/sdata/dist-redos/render_terminal.py"
 install -m 755 "$tools/end4/applycolor.sh" "$target/sdata/dist-redos/applycolor.sh"
 install -m 644 "$tools/end4/video_thumbnail.py" "$target/sdata/dist-redos/video_thumbnail.py"
-install -Dm644 -t "$target/sdata/dist-redos/qt5-theme" "$tools/end4/qt5-theme/"*
+install -m 644 "$tools/end4/video_wallpaper.py" "$target/sdata/dist-redos/video_wallpaper.py"
 install -m 755 "$tools/end4/start-end4.sh" "$target/sdata/dist-redos/start-end4.sh"
+install -m 755 "$tools/end4/workspace_action.sh" "$target/sdata/dist-redos/workspace_action.sh"
+install -m 644 "$tools/end4/uninstall.py" "$target/sdata/dist-redos/uninstall.py"
+python3 "$tools/end4/uninstall.py" --update-setup "$target/setup"
 cd "$target"
 ./setup install "$@"

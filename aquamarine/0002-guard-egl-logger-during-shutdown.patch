@@ -1,0 +1,16 @@
+--- a/src/backend/drm/Renderer.cpp
++++ b/src/backend/drm/Renderer.cpp
+@@ -169,7 +169,12 @@
+ }
+ 
+ static void eglLog(EGLenum error, const char* command, EGLint type, EGLLabelKHR thread, EGLLabelKHR obj, const char* msg) {
+-    gBackend->log(eglLogToLevel(type), std::format("[EGL] Command {} errored out with {} (0x{}): {}", command, eglErrorToString(error), error, msg));
++    // EGL may report a cleanup error after the backend has been destroyed.
++    const auto backend = gBackend.lock();
++    if (!backend)
++        return;
++
++    backend->log(eglLogToLevel(type), std::format("[EGL] Command {} errored out with {} (0x{}): {}", command, eglErrorToString(error), error, msg));
+ }
+ 
+ static bool drmDeviceHasName(const drmDevice* device, const std::string& name) {

@@ -1,0 +1,235 @@
+--- a/src/backend/Session.cpp
++++ b/src/backend/Session.cpp
+@@ -19,12 +19,9 @@
+ 
+ static const std::string AQ_UNKNOWN_DEVICE_NAME = "UNKNOWN";
+ 
+-// we can't really do better with libseat/libinput logs
+-// because they don't allow us to pass "data" or anything...
+-// Nobody should create multiple backends anyways really
+-Hyprutils::Memory::CSharedPointer<CBackend> backendInUse;
+-
+-//
++// Logging must not keep the backend alive until static destruction.
++static CWeakPointer<CBackend> backendInUse;
++
+ static Aquamarine::eBackendLogLevel logLevelFromLibseat(libseat_log_level level) {
+     switch (level) {
+         case LIBSEAT_LOG_LEVEL_ERROR: return AQ_LOG_ERROR;
+@@ -45,23 +42,25 @@
+ }
+ 
+ static void libseatLog(libseat_log_level level, const char* fmt, va_list args) {
+-    if (!backendInUse)
+-        return;
+-
+-    static char string[1024];
++    const auto backend = backendInUse.lock();
++    if (!backend)
++        return;
++
++    char string[1024];
+     vsnprintf(string, sizeof(string), fmt, args);
+ 
+-    backendInUse->log(logLevelFromLibseat(level), std::format("[libseat] {}", string));
++    backend->log(logLevelFromLibseat(level), std::format("[libseat] {}", string));
+ }
+ 
+ static void libinputLog(libinput*, libinput_log_priority level, const char* fmt, va_list args) {
+-    if (!backendInUse)
+-        return;
+-
+-    static char string[1024];
++    const auto backend = backendInUse.lock();
++    if (!backend)
++        return;
++
++    char string[1024];
+     vsnprintf(string, sizeof(string), fmt, args);
+ 
+-    backendInUse->log(logLevelFromLibinput(level), std::format("[libinput] {}", string));
++    backend->log(logLevelFromLibinput(level), std::format("[libinput] {}", string));
+ }
+ 
+ // ------------ Libseat
+@@ -137,9 +136,12 @@
+ }
+ 
+ Aquamarine::CSessionDevice::~CSessionDevice() {
+-    if (deviceID >= 0)
+-        if (libseat_close_device(session->libseatHandle, deviceID) < 0)
+-            session->backend->log(AQ_LOG_ERROR, std::format("libseat: Couldn't close device at {}", path));
++    if (deviceID >= 0 && session && session->libseatHandle) {
++        if (libseat_close_device(session->libseatHandle, deviceID) < 0) {
++            if (const auto backend = session->backend.lock())
++                backend->log(AQ_LOG_ERROR, std::format("libseat: Couldn't close device at {}", path));
++        }
++    }
+     if (fd >= 0)
+         close(fd);
+ 
+--- a/src/backend/Backend.cpp
++++ b/src/backend/Backend.cpp
+@@ -107,7 +107,8 @@
+ }
+ 
+ Aquamarine::CBackend::~CBackend() {
+-    ;
++    // Release DRM devices while the session and its seat are still alive.
++    implementations.clear();
+ }
+ 
+ bool Aquamarine::CBackend::start() {
+@@ -183,7 +184,8 @@
+ }
+ 
+ void Aquamarine::CBackend::log(eBackendLogLevel level, const std::string& msg) {
+-    g_logger->log(level, msg);
++    if (g_logger)
++        g_logger->log(level, msg);
+ }
+ 
+ std::vector<Hyprutils::Memory::CSharedPointer<SPollFD>> Aquamarine::CBackend::getPollFDs() {
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -355,14 +355,16 @@
+         conn.reset();
+     }
+ 
+-    rendererState.allocator->destroyBuffers();
++    if (rendererState.allocator)
++        rendererState.allocator->destroyBuffers();
+ 
+     rendererState.renderer.reset();
+     rendererState.allocator.reset();
+ }
+ 
+ void Aquamarine::CDRMBackend::log(eBackendLogLevel l, const std::string& s) {
+-    backend->log(l, s);
++    if (const auto owner = backend.lock())
++        owner->log(l, s);
+ }
+ 
+ bool Aquamarine::CDRMBackend::sessionActive() {
+@@ -2110,7 +2112,7 @@
+ }
+ 
+ void Aquamarine::CDRMFB::closeHandles() {
+-    if (handlesClosed)
++    if (handlesClosed || !backend)
+         return;
+ 
+     handlesClosed = true;
+@@ -2132,7 +2134,7 @@
+             continue;
+ 
+         if (drmCloseBufferHandle(backend->gpu->fd, boHandles.at(i)))
+-            backend->backend->log(AQ_LOG_ERROR, "drm: drmCloseBufferHandle failed");
++            backend->log(AQ_LOG_ERROR, "drm: drmCloseBufferHandle failed");
+     }
+ 
+     boHandles = {0, 0, 0, 0};
+@@ -2144,19 +2146,19 @@
+ 
+     dropped = true;
+ 
+-    if (!id)
++    if (!id || !backend)
+         return;
+ 
+     closeHandles();
+ 
+-    TRACE(backend->backend->log(AQ_LOG_TRACE, std::format("drm: dropping buffer {}", id)));
++    TRACE(backend->log(AQ_LOG_TRACE, std::format("drm: dropping buffer {}", id)));
+ 
+     int ret = drmModeCloseFB(backend->gpu->fd, id);
+     if (ret == -EINVAL)
+         ret = drmModeRmFB(backend->gpu->fd, id);
+ 
+     if (ret)
+-        backend->backend->log(AQ_LOG_ERROR, std::format("drm: Failed to close a buffer: {}", strerror(-ret)));
++        backend->log(AQ_LOG_ERROR, std::format("drm: Failed to close a buffer: {}", strerror(-ret)));
+ }
+ 
+ uint32_t Aquamarine::CDRMFB::submitBuffer() {
+@@ -2322,7 +2324,7 @@
+ void Aquamarine::CDRMLease::terminate() {
+     active = false;
+ 
+-    if (drmModeRevokeLease(backend->gpu->fd, lesseeID) < 0)
++    if (backend && drmModeRevokeLease(backend->gpu->fd, lesseeID) < 0)
+         backend->log(AQ_LOG_ERROR, "drm lease: Failed to revoke lease");
+ 
+     destroy();
+--- a/src/backend/drm/Renderer.cpp
++++ b/src/backend/drm/Renderer.cpp
+@@ -130,7 +130,8 @@
+ static inline void loadGLProc(void* pProc, const char* name) {
+     void* proc = (void*)eglGetProcAddress(name);
+     if (!proc) {
+-        gBackend->log(AQ_LOG_ERROR, std::format("eglGetProcAddress({}) failed, the display driver doesn't support it", name));
++        if (const auto backend = gBackend.lock())
++            backend->log(AQ_LOG_ERROR, std::format("eglGetProcAddress({}) failed, the display driver doesn't support it", name));
+         abort();
+     }
+     *(void**)pProc = proc;
+@@ -656,8 +657,10 @@
+     if (dpy == EGL_NO_DISPLAY)
+         return;
+ 
+-    if (!eglMakeCurrent(dpy, savedEGLState.draw, savedEGLState.read, savedEGLState.context))
+-        renderer.backend->log(AQ_LOG_WARNING, "CDRMRenderer: restoreEGL eglMakeCurrent failed");
++    if (!eglMakeCurrent(dpy, savedEGLState.draw, savedEGLState.read, savedEGLState.context)) {
++        if (const auto backend = renderer.backend.lock())
++            backend->log(AQ_LOG_WARNING, "CDRMRenderer: restoreEGL eglMakeCurrent failed");
++    }
+ }
+ 
+ EGLImageKHR CDRMRenderer::createEGLImage(const SDMABUFAttrs& attrs) {
+@@ -1103,8 +1106,9 @@
+ void CDRMRenderer::onBufferAttachmentDrop(CDRMRendererBufferAttachment* attachment) {
+     CEglContextGuard eglContext(*this);
+ 
+-    TRACE(backend->log(AQ_LOG_TRACE,
+-                       std::format("EGL (onBufferAttachmentDrop): dropping fbo {} rbo {} image 0x{:x}", attachment->fbo, attachment->rbo, (uintptr_t)attachment->eglImage)));
++    if (const auto owner = backend.lock())
++        TRACE(owner->log(AQ_LOG_TRACE,
++                         std::format("EGL (onBufferAttachmentDrop): dropping fbo {} rbo {} image 0x{:x}", attachment->fbo, attachment->rbo, (uintptr_t)attachment->eglImage)));
+ 
+     if (attachment->tex && attachment->tex->texid)
+         GLCALL(glDeleteTextures(1, &attachment->tex->texid));
+--- a/src/allocator/DRMDumb.cpp
++++ b/src/allocator/DRMDumb.cpp
+@@ -63,7 +63,9 @@
+ Aquamarine::CDRMDumbBuffer::~CDRMDumbBuffer() {
+     events.destroy.emit();
+ 
+-    TRACE(allocator->backend->log(AQ_LOG_TRACE, std::format("DRM Dumb: dropping buffer {}", primeFD)));
++    const auto owner = allocator.lock();
++    if (owner && owner->backend)
++        TRACE(owner->backend->log(AQ_LOG_TRACE, std::format("DRM Dumb: dropping buffer {}", primeFD)));
+ 
+     if (handle == 0)
+         return;
+@@ -71,7 +73,8 @@
+     if (data)
+         munmap(data, bufferLen);
+ 
+-    drmModeDestroyDumbBuffer(allocator->drmFD(), handle);
++    if (owner)
++        drmModeDestroyDumbBuffer(owner->drmFD(), handle);
+ }
+ 
+ eBufferCapability Aquamarine::CDRMDumbBuffer::caps() {
+--- a/src/backend/Headless.cpp
++++ b/src/backend/Headless.cpp
+@@ -35,7 +35,8 @@
+ }
+ 
+ Aquamarine::CHeadlessOutput::~CHeadlessOutput() {
+-    backend->backend->removeIdleEvent(framecb);
++    if (backend && backend->backend)
++        backend->backend->removeIdleEvent(framecb);
+     events.destroy.emit();
+ }
+ 

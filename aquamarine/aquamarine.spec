@@ -1,10 +1,13 @@
 Name:           aquamarine
 Version:        0.10.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        A very light linux rendering backend library
 License:        BSD-3-Clause
 URL:            https://github.com/hyprwm/aquamarine
 Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+Patch0:         0001-drm-skip-logging-after-backend-destruction.patch
+Patch1:         0002-guard-egl-logger-during-shutdown.patch
+Patch2:         0003-guard-backend-lifetime-during-teardown.patch
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 ExcludeArch:    %{ix86}
@@ -71,5 +74,9 @@ source /usr/lib/gcc-toolset/15-env.source
 %{_libdir}/pkgconfig/%{name}.pc
 
 %changelog
+* Mon Dec 28 2026 Hyprland RPM <packager@localhost> - 0.10.0-2
+- Guard libinput, libseat, EGL and DRM logging during backend teardown.
+- Release DRM implementations before closing the session.
+
 * Fri Dec 25 2026 Hyprland RPM <packager@localhost> - 0.10.0-1
 - Build for Hyprland 0.54.3 with GCC Toolset 15 on RED OS 8.

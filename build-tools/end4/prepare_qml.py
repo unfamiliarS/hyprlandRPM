@@ -2,12 +2,14 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 
 SHAPES_REVISION = "e31ec4cb4ebf6a46b267f5c42eabf6874916fa16"
@@ -164,16 +166,28 @@ def enable_video_wallpapers(tree):
         path.write_text(source)
     switch = tree / "scripts/colors/switchwall.sh"
     source = switch.read_text()
-    # Wallpaper changes must not rewrite the shared Plasma and GTK settings.
-    source = re.sub(r"(?ms)^    # Set GNOME color-scheme.*?^    fi\n", "", source)
     if "extension=${extension,,}" not in source:
         source = source.replace('local extension="${1##*.}"', 'local extension="${1##*.}"\n    extension=${extension,,}')
-    source = source.replace("pkill -f -9 mpvpaper", 'pkill -u "$(id -u)" -x mpvpaper')
-    if "printf -v video_path %q" not in source:
-        source = source.replace('    local video_path=$1\n', '    local video_path=$1\n    printf -v video_path %q "$video_path"\n')
-    source = source.replace(' "\\$monitor" "$video_path" &', ' "\\$monitor" $video_path &')
-    source = source.replace('    mv "$RESTORE_SCRIPT.tmp" "$RESTORE_SCRIPT"\n}', '    mv "$RESTORE_SCRIPT.tmp" "$RESTORE_SCRIPT"\n    chmod +x "$RESTORE_SCRIPT"\n}')
+    shutil.copyfile(Path(__file__).with_name("video_wallpaper.py"), switch.with_name("video_wallpaper.py"))
+    source = re.sub(r"(?m)^VIDEO_OPTS=.*$", 'VIDEO_PLAYER="$SCRIPT_DIR/video_wallpaper.py"', source)
+    source = source.replace('RESTORE_SCRIPT="$RESTORE_SCRIPT_DIR/__restore_video_wallpaper.sh"\n', "")
+    start = source.index("kill_existing_mpvpaper()")
+    end = source.index("set_wallpaper_path()", start)
+    source = source[:start] + source[end:]
+    source = source.replace("        kill_existing_mpvpaper", '        python3 "$VIDEO_PLAYER" --stop || return 1')
+    start = source.index("            # Set video wallpaper")
+    end = source.index("            # Extract first frame", start)
+    source = source[:start] + source[end:]
+    source = source.replace('                create_restore_script "$video_path"',
+                            '                python3 "$VIDEO_PLAYER" "$imgpath" </dev/null >/dev/null 2>&1 &')
+    source = re.sub(r"(?m)^ +remove_restore\n", "", source)
     switch.write_text(source)
+
+
+def video_restore_script():
+    return '''#!/usr/bin/env bash
+exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ii/scripts/colors/video_wallpaper.py" --restore
+'''
 
 
 def use_bash(tree):
@@ -191,24 +205,270 @@ def use_bash(tree):
     launcher.write_text(source)
 
 
-def preserve_desktop_theme(tree):
-    config = tree / "modules/common/Config.qml"
-    config.write_text(config.read_text().replace("property bool enableQtApps: true",
-                                                 "property bool enableQtApps: false"))
-    matugen = tree.parents[1] / "matugen/config.toml"
-    if matugen.exists():
-        source = re.sub(r"(?ms)^\[templates\.gtk[34]\]\n.*?(?=^\[|\Z)", "", matugen.read_text())
-        matugen.write_text(source)
+def remove_block(path, start, end):
+    source = path.read_text()
+    first = source.index(start)
+    last = source.index(end, first)
+    path.write_text(source[:first] + source[last:])
 
 
-def migrate_app_commands(source, target):
+def fix_session_logout(tree):
+    session = tree / "modules/common/functions/Session.qml"
+    # Stop the session's portals before the compositor disconnects their display.
+    # A user systemd instance can survive the switch to another desktop.
+    remove_block(session, "    function logout() {", "    function launchTaskManager()")
+    source = session.read_text().replace("    function launchTaskManager()", '''    function logout() {
+        Quickshell.execDetached(["bash", "-c",
+            "systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-hyprland.service xdg-desktop-portal-gtk.service; " +
+            "exec hyprctl dispatch exit"
+        ]);
+    }
+
+    function launchTaskManager()''')
+    session.write_text(source)
+
+
+def remove_window_title(tree):
+    path = tree / "modules/ii/bar/ActiveWindow.qml"
+    source = path.read_text()
+    start = source.index("    implicitWidth: colLayout.implicitWidth")
+    path.write_text(source[:start] + """    implicitWidth: appName.implicitWidth
+
+    StyledText {
+        id: appName
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.right: parent.right
+        font.pixelSize: Appearance.font.pixelSize.small
+        color: Appearance.colors.colOnLayer0
+        elide: Text.ElideRight
+        text: root.focusingThisMonitor && root.activeWindow?.activated && root.biggestWindow
+            ? root.activeWindow?.appId
+            : root.biggestWindow?.class ?? Translation.tr("Desktop")
+    }
+}
+""")
+
+
+def refresh_lock_layout(tree):
+    # A keyboard can reconnect during suspend without an activelayout event.
+    service = tree / "services/HyprlandXkb.qml"
+    source = service.read_text()
+    if "function refreshLayout()" not in source:
+        start = source.index("    // Find out available layouts")
+        end = source.index("    Process {", start)
+        source = source[:start] + """    function refreshLayout() {
+        fetchLayoutsProc.running = true;
+    }
+
+""" + source[end:]
+        source = source.replace(
+            '                root.layoutCodes = hyprlandKeyboard["layout"].split(",");',
+            '''                if (!hyprlandKeyboard) return;
+                root.layoutCodes = hyprlandKeyboard["layout"].split(",");''')
+        service.write_text(source)
+
+    screen = tree / "modules/common/panels/lock/LockScreen.qml"
+    source = screen.read_text()
+    if "HyprlandXkb.refreshLayout();" not in source:
+        source = source.replace(
+            "                    lockContext.reset();",
+            "                    HyprlandXkb.refreshLayout();\n                    lockContext.reset();")
+        source = source.replace(
+            "            lockContext.shouldReFocus();",
+            "            HyprlandXkb.refreshLayout();\n            lockContext.shouldReFocus();")
+        screen.write_text(source)
+
+
+def configure_workspace_keys(hypr):
+    keys = hypr / "hyprland/keybinds.conf"
+    script = "~/.config/hypr/hyprland/scripts/workspace_action.sh"
+    source = re.sub(r"(?m)^(bind\s*=\s*[^,]+,\s*[^,]+,\s*)(workspace|movetoworkspace),\s*r?([+-]\d+)\b",
+                    rf"\1exec, {script} \2 \3", keys.read_text())
+    keys.write_text(source)
+    dest = hypr / "hyprland/scripts/workspace_action.sh"
+    shutil.copyfile(Path(__file__).with_name("workspace_action.sh"), dest)
+    dest.chmod(0o755)
+
+
+def local_workspace_numbers(tree):
+    data = tree / "services/HyprlandData.qml"
+    source = data.read_text().replace("ws.id <= 100", "ws.id < 2147483647 - 1024")
+    source = source.replace("        updateAll();\n    }", "        getWorkspaceRules.running = true;\n        updateAll();\n    }", 1)
+    source = source.replace("            updateAll()\n", """            if (event.name === "configreloaded") getWorkspaceRules.running = true;
+            updateAll()
+""", 1)
+    source = source.replace("    // Convenient stuff", """    property var workspaceDefaults: []
+
+    Process {
+        id: getWorkspaceRules
+        command: ["hyprctl", "-j", "workspacerules"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const rules = JSON.parse(text).filter(rule => rule.default && rule.monitor && /^\\d+$/.test(rule.workspaceString))
+                    .sort((a, b) => Number(a.workspaceString) - Number(b.workspaceString));
+                root.workspaceDefaults = rules.length > 1 && rules.every((rule, i) => Number(rule.workspaceString) === i * 10 + 1)
+                    ? rules.map(rule => rule.monitor) : [];
+            }
+        }
+    }
+
+    function localWorkspaceNumber(id, monitorName) {
+        if (!workspaceDefaults.includes(monitorName)) return id;
+        const page = Math.floor((id - 1) / (10 * workspaceDefaults.length));
+        return page * 10 + (id - 1) % 10 + 1;
+    }
+
+    function stepWorkspace(monitorName, amount) {
+        const config = Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config");
+        Quickshell.execDetached([config + "/hypr/hyprland/scripts/workspace_action.sh",
+            "workspace", amount, monitorName]);
+    }
+
+    // Convenient stuff""")
+    data.write_text(source)
+
+    bar = tree / "modules/ii/bar/Workspaces.qml"
+    source = bar.read_text().replace(
+        "numberMap[button.workspaceValue - 1] || button.workspaceValue",
+        "numberMap[button.localNumber - 1] || button.localNumber")
+    source = source.replace("                property int workspaceValue:", """                readonly property int localNumber: HyprlandData.localWorkspaceNumber(workspaceValue, root.monitor?.name)
+                property int workspaceValue:""")
+    for step in ("+1", "-1"):
+        source = source.replace(f"Hyprland.dispatch(`workspace r{step}`)",
+                                f'HyprlandData.stepWorkspace(root.monitor?.name, "{step}")')
+    bar.write_text(source)
+
+    panel = tree / "modules/ii/overview/Overview.qml"
+    source = panel.read_text()
+    for step in ("+1", "-1"):
+        source = source.replace(f'Hyprland.dispatch("workspace r{step}")',
+                                f'HyprlandData.stepWorkspace(panelWindow.monitor?.name, "{step}")')
+    panel.write_text(source)
+
+    overview = tree / "modules/ii/overview/OverviewWidget.qml"
+    source = overview.read_text().replace("Math.min(100, monitor?.activeWorkspace?.id ?? 1)",
+                                          "monitor?.activeWorkspace?.id ?? 1")
+    source = source.replace("text: workspace.workspaceValue",
+                            "text: HyprlandData.localWorkspaceNumber(workspace.workspaceValue, root.monitor?.name)")
+    overview.write_text(source)
+
+
+def guard_keyboard_release(tree):
+    # The inactive keyboard loader also fires onActiveChanged on startup.
+    # Only release keys after the keyboard has actually pressed one.
+    path = tree / "services/Ydotool.qml"
+    source = path.read_text()
+    source = source.replace("    function releaseAllKeys() {", """    property bool hasPressedKey: false
+
+    function releaseAllKeys() {
+        if (!root.hasPressedKey) return;
+        root.hasPressedKey = false;""")
+    source = source.replace("    function press(keycode) {", """    function press(keycode) {
+        root.hasPressedKey = true;""")
+    path.write_text(source)
+
+
+def restrict_wallpaper_colors(tree):
+    colors = tree / "scripts/colors"
+    switch = colors / "switchwall.sh"
+    remove_block(switch, "handle_kde_material_you_colors()", "pre_process()")
+    remove_block(switch, "    local mode_flag=", '    if [ ! -d "$CACHE_DIR"')
+    remove_block(switch, "post_process()", "check_and_prompt_upscale()")
+    remove_block(switch, "    # Pass screen width", "\n}")
+    source = switch.read_text()
+    source = source.replace('MATUGEN_DIR="$XDG_CONFIG_HOME/matugen"\n', "")
+    source = source.replace('matugen "${matugen_args[@]}"',
+                            'matugen --config "$SCRIPT_DIR/matugen.toml" "${matugen_args[@]}" || return 1')
+    source = source.replace("App and shell theming", "Shell and terminal theming")
+    source = source.replace("# Check if app and shell theming", "# Check if shell and terminal theming")
+    switch.write_text(source)
+    shutil.rmtree(colors / "code")
+    shutil.rmtree(tree / "scripts/kvantum")
+
+    # Use a private config even when the user has their own Matugen templates.
+    matugen = tree.parents[1] / "matugen"
+    templates = colors / "templates"
+    templates.mkdir()
+    source = tomllib.loads((matugen / "config.toml").read_text())
+    installed = Path(os.environ["XDG_CONFIG_HOME"]) / "quickshell/ii/scripts/colors/templates"
+    config = ["[config]", "version_check = false"]
+    for name in ("m3colors", "hyprland", "hyprlock", "wallpaper"):
+        template = source["templates"][name]
+        relative = Path(template["input_path"]).relative_to("~/.config/matugen/templates")
+        output = template["output_path"].replace("~/.config/", os.environ["XDG_CONFIG_HOME"] + "/")
+        output = output.replace("~/.local/state/", os.environ["XDG_STATE_HOME"] + "/")
+        config.extend(("", f"[templates.{name}]", f"input_path = {json.dumps(str(installed / relative))}",
+                       f"output_path = {json.dumps(output)}"))
+        (templates / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(matugen / "templates" / relative, templates / relative)
+    (colors / "matugen.toml").write_text("\n".join(config) + "\n")
+    shutil.rmtree(matugen)
+
+    modules = tree / "modules"
+    appearance = modules / "common/Appearance.qml"
+    source = appearance.read_text().replace("    id: root\n", '''    id: root
+    FontLoader {
+        source: "../../assets/fonts/MaterialSymbolsRounded.ttf"
+    }
+''', 1)
+    appearance.write_text(source)
+    config = modules / "common/Config.qml"
+    source = config.read_text().replace("                    property bool enableQtApps: true\n", "")
+    source = source.replace('property string monospace: "JetBrains Mono NF"',
+                            'property string monospace: "monospace"')
+    config.write_text(source)
+    popup = tree / "ReloadPopup.qml"
+    popup.write_text(popup.read_text().replace('font.family: "JetBrains Mono NF"', 'font.family: "monospace"'))
+    advanced = modules / "settings/AdvancedConfig.qml"
+    remove_block(advanced, '        ConfigSwitch {\n            buttonIcon: "tv_options_input_settings"',
+                 '        ConfigSwitch {\n            buttonIcon: "terminal"')
+    advanced.write_text(advanced.read_text().replace("Shell & utilities", "Shell & terminal"))
+
+
+def remove_music_recognition(tree):
+    modules = tree / "modules"
+    android = modules / "ii/sidebarRight/quickToggles"
+    (tree / "services/SongRec.qml").unlink()
+    shutil.rmtree(tree / "scripts/musicRecognition")
+    (modules / "common/models/quickToggles/MusicRecognitionToggle.qml").unlink()
+    (android / "androidStyle/AndroidMusicRecognition.qml").unlink()
+    remove_block(modules / "ii/overview/SearchBar.qml",
+                 "    IconToolbarButton {\n        id: songRecButton", "\n}")
+    remove_block(modules / "settings/ServicesConfig.qml",
+                 '    ContentSection {\n        icon: "music_cast"',
+                 '    ContentSection {\n        icon: "cell_tower"')
+    remove_block(modules / "common/Config.qml", "            property JsonObject musicRecognition:",
+                 "            property JsonObject search:")
+    remove_block(android / "androidStyle/AndroidToggleDelegateChooser.qml",
+                 '    DelegateChoice { roleValue: "musicRecognition"',
+                 '    DelegateChoice { roleValue: "network"')
+    remove_block(modules / "waffle/actionCenter/toggles/ActionCenterTogglesDelegateChooser.qml",
+                 '    DelegateChoice {\n        roleValue: "musicRecognition"',
+                 '    DelegateChoice {\n        roleValue: "network"')
+    for path in (modules / "common/Config.qml", android / "AndroidQuickPanel.qml"):
+        path.write_text(re.sub(r',\s*"musicRecognition"', "", path.read_text()))
+
+
+def migrate_settings(source, target):
     if not source.is_file():
         return
     settings = json.loads(source.read_text())
     apps = settings.get("apps", {})
-    theming = settings.setdefault("appearance", {}).setdefault("wallpaperTheming", {})
-    changed = theming.get("enableQtApps") is not False
-    theming["enableQtApps"] = False
+    theming = settings.get("appearance", {}).get("wallpaperTheming", {})
+    changed = "enableQtApps" in theming
+    theming.pop("enableQtApps", None)
+    if "musicRecognition" in settings:
+        del settings["musicRecognition"]
+        changed = True
+    for panel in (settings.get("sidebar", {}).get("quickToggles", {}).get("android", {}),
+                  settings.get("waffles", {}).get("actionCenter", {})):
+        toggles = panel.get("toggles", [])
+        kept = [item for item in toggles if item != "musicRecognition"
+                and not (isinstance(item, dict) and item.get("type") == "musicRecognition")]
+        if kept != toggles:
+            panel["toggles"] = kept
+            changed = True
     for key, command in (("changePassword", "passwd"), ("update", "pkexec pacman -Syu")):
         if apps.get(key) == f"kitty -1 --hold=yes fish -i -c '{command}'":
             if key == "update":
@@ -221,15 +481,29 @@ def migrate_app_commands(source, target):
         shutil.copymode(source, target)
 
 
-if __name__ == "__main__":
-    config = Path(sys.argv[1])
-    load_shapes(config)
+def prepare_config(config):
     adapt_qt(config)
     fix_search_bindings(config)
     fix_terminal_colors(config)
     enable_video_wallpapers(config)
-    preserve_desktop_theme(config)
+    fix_session_logout(config)
+    remove_window_title(config)
+    local_workspace_numbers(config)
+    refresh_lock_layout(config)
+    guard_keyboard_release(config)
+    restrict_wallpaper_colors(config)
+    remove_music_recognition(config)
     use_bash(config)
-    if len(sys.argv) > 2:
-        migrate_app_commands(Path(sys.argv[2]), config.parents[1] / "illogical-impulse/config.json")
     guard_random_wallpapers(config)
+
+
+if __name__ == "__main__":
+    config = Path(sys.argv[1])
+    load_shapes(config)
+    prepare_config(config)
+    if len(sys.argv) > 2:
+        migrate_settings(Path(sys.argv[2]), config.parents[1] / "illogical-impulse/config.json")
+    if len(sys.argv) > 3:
+        hypr = Path(sys.argv[3])
+        configure_workspace_keys(hypr)
+        (hypr / "custom/scripts/__restore_video_wallpaper.sh").write_text(video_restore_script())

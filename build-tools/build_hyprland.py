@@ -17,11 +17,7 @@ from build_mock import add_options, run_batch
 
 ROOT = Path(__file__).resolve().parents[1]
 END4_STAGES = [
-    [
-        "cpptrace", "uv", "matugen", "microtex", "wf-recorder", "mpvpaper",
-        "songrec", "end4-fonts", "bibata-cursor-theme", "adw-gtk3-theme", "darkly",
-        "starship",
-    ],
+    ["cpptrace", "uv", "matugen", "microtex", "wf-recorder", "starship"],
     ["quickshell"],
 ]
 STAGES = [
@@ -38,7 +34,7 @@ STAGES = [
         "hyprpwcenter", "hyprsysteminfo", "hyprshot", "hyprland-contrib",
         "hyprland-plugins",
     ],
-    ["pyprland", "hyprland-autoname-workspaces", "swww", "python-screeninfo", "python-imageio-ffmpeg"],
+    ["pyprland", "hyprland-autoname-workspaces", "swww", "mpvpaper", "python-screeninfo", "python-imageio-ffmpeg"],
     ["waypaper"],
     *END4_STAGES,
 ]

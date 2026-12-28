@@ -1,10 +1,11 @@
 Name:           hyprsunset
 Version:        0.4.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        An application to enable a blue-light filter on Hyprland
 License:        BSD-3-Clause
 URL:            https://github.com/hyprwm/hyprsunset
 Source:         %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+Patch0:         0001-exit-cleanly-on-wayland-disconnect.patch
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 ExcludeArch:    %{ix86}
@@ -46,6 +47,8 @@ source /usr/lib/gcc-toolset/15-env.source
 source /usr/lib/gcc-toolset/15-env.source
 %endif
 %cmake_install
+sed -i '/^ConditionEnvironment=WAYLAND_DISPLAY$/a ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland' \
+    %{buildroot}%{_userunitdir}/%{name}.service
 
 %post
 %systemd_user_post %{name}.service
